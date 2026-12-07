@@ -5,5 +5,5 @@
 - `results/` holds outputs we want to keep (synced via git)
 - two helper bash scripts:
   - `push-code.sh` for pushing code to remote
-  - `pull-output.sh` for pulling code outputs (files prefixed with `emc_`, and filetypes `.csv` and `.png`)
+  - `pull-output.sh` for pulling code outputs (files prefixed with `emc_`, and filetypes csv and png)
   - `.env` file needed, see `.env.example`
