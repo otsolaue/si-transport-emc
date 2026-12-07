@@ -6,8 +6,7 @@
 #let course = "IT00CG19 GPU Programming project proposal"
 #let authors = ("Otso Lauerma", "Ismo Nermes")
 #let doc-date = "7 December 2026"
-// #let repo = "github.com/otsolaue/si-transport-emc"   // shown in the footer line; set to none to hide
-#let repo = none   // shown in the footer line; set to none to hide
+#let repo = "github.com/otsolaue/si-transport-emc"   // shown in the footer line; set to none to hide
 
 // ---------- layout ----------
 #set document(title: doc-title, author: authors)
