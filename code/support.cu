@@ -172,10 +172,10 @@ void write_csv(const Opts& o, const char* device, int n, double F, const Result&
     if (!f) { perror(o.csv); return; }
     fseek(f, 0, SEEK_END);
     if (ftell(f) == 0)
-        fprintf(f, "device,n,tpb,spl,dt_fs,time_ps,gamma_factor,field_kVcm,v_cms,ref_cms,E_meV,"
+        fprintf(f, "device,n,tpb,spl,dt_fs,time_ps,gamma_factor,seed,field_kVcm,v_cms,ref_cms,E_meV,"
                    "self_frac,ev_per_step,wall_s,esteps_per_s,pop_x,pop_y,pop_z,overflow\n");
-    fprintf(f, "%s,%d,%d,%d,%g,%g,%g,%g,%.6e,%.6e,%.4f,%.5f,%.4f,%.6e,%.6e,%.4f,%.4f,%.4f,%lld\n",
-            device, n, o.tpb, o.spl, o.dt_fs, o.time_ps, o.gamma_factor, F / 1e3, r.v, canali(F), r.E,
+    fprintf(f, "%s,%d,%d,%d,%g,%g,%g,%llu,%g,%.6e,%.6e,%.4f,%.5f,%.4f,%.6e,%.6e,%.4f,%.4f,%.4f,%lld\n",
+            device, n, o.tpb, o.spl, o.dt_fs, o.time_ps, o.gamma_factor, o.seed, F / 1e3, r.v, canali(F), r.E,
             r.self_frac, r.ev_per_step, r.wall, r.rate, r.pops[0], r.pops[1], r.pops[2], r.overflow);
     fclose(f);
 }
