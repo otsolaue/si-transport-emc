@@ -36,3 +36,30 @@ def aggregate(rows):
         out[key] = stats
     return out
 
+def check_experiment(agg, tol):
+    """Drift velocity vs the Canali fit to measurements."""
+    out = []
+    for (dev, F), s in agg.items():
+        v, _ = s["v_cms"]
+        ref = canali(F * 1e3) # CSV is in kV/cm, canali() wants V/cm
+        diff = (v - ref) / ref
+        status = "PASS" if abs(diff) <= tol else "FAIL"
+        out.append((status, f"experiment v {dev} {F:g} kV/cm", f"{diff:+.1%} (limit {tol:.0%})"))
+    return out
+
+def check_sanity(agg, tol=0.01):
+    """
+    Populations must each be within `tol` of 1/3 
+    Te field points along <111>, the same angle to all three axes, so no valley should be favored.
+    Overflow must == 0.
+    """
+    out = []
+    for (dev, F), s in agg.items():
+        for name in ("pop_x", "pop_y", "pop_z"):
+            p, _ = s[name]
+            status = "PASS" if abs(p - 1/3) <= tol else "FAIL"
+            out.append((status, f"sanity {name} {dev} {F:g} kV/cm", f"{p:.4f} (limit 1/3 +/- {tol:g})"))
+        status = "PASS" if s["overflow"] == 0 else "FAIL"
+        out.append((status, f"sanity overflow {dev} {F:g} kV/cm", f"{s['overflow']:g} (must be zero)"))
+    return out
+
