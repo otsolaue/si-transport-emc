@@ -20,12 +20,12 @@ def aggregate(rows):
     out = {}
     for key, g in sorted(groups.items()):
         # TODO 1: raise ValueError if a seed appears twice in g
-        seed = [r["seed"] for r in g]
+        seeds = [r["seed"] for r in g]
         if len(set(seeds)) != len(seeds): raise ValueError(f"{key}: repeated in {seeds}")
         # TODO 2: raise ValueError if any column in SETTINGS has more than one value in g
         for name in SETTINGS:
             values = {r[name] for r in g}
-            if len(settings) > 1: raise ValueError(f"{key}: mixed {name}: {sorted(values)}")
+            if len(values) > 1: raise ValueError(f"{key}: mixed {name}: {sorted(values)}")
         stats = {"nseeds": len(g), "overflow": sum(r["overflow"] for r in g)}
         for m in METRICS:
             x = np.array([r[m] for r in g])
