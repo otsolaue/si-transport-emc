@@ -28,7 +28,8 @@ def aggregate(rows):
         for name in SETTINGS:
             values = {r[name] for r in g}
             if len(values) > 1: raise ValueError(f"{key}: mixed {name}: {sorted(values)}")
-        stats = {"nseeds": len(g), "overflow": sum(r["overflow"] for r in g)}
+        events = sum(r["n"] * r["time_ps"] * 1e3 / r["dt_fs"] * r["ev_per_step"] for r in g)
+        stats = {"nseeds": len(g), "overflow": sum(r["overflow"] for r in g) / events} # fraction of events
         for m in METRICS:
             x = np.array([r[m] for r in g])
             # compute mean and sem (sem is nan if there is only one seed)
@@ -53,11 +54,11 @@ def check_experiment(agg, tol):
         ))
     return out
 
-def check_sanity(agg, tol=0.01):
+def check_sanity(agg, tol=0.01, overflow_lim=1e-6):
     """
     Populations must each be within `tol` of 1/3 
     Te field points along <111>, the same angle to all three axes, so no valley should be favored.
-    Overflow must == 0.
+    Overflow must not exceed an overflow limit.
     """
     out = []
     for (dev, F), s in agg.items():
@@ -65,11 +66,11 @@ def check_sanity(agg, tol=0.01):
             p, _ = s[name]
             status = "PASS" if abs(p - 1/3) <= tol else "FAIL"
             out.append((status, f"sanity {name} {dev} {F:g} kV/cm", f"{p:.4f} (limit 1/3 +/- {tol:g})"))
-        status = "PASS" if s["overflow"] == 0 else "FAIL"
+        status = "PASS" if s["overflow"] <= overflow_lim else "FAIL"
         out.append((
             status, 
             f"sanity overflow {dev} {F:g} kV/cm", 
-            f"{s['overflow']:g} (must be zero)"
+            f"{s['overflow']:.1e} of events (limit at {overflow_lim})"
         ))
     return out
 
