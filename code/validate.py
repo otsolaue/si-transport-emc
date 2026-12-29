@@ -4,9 +4,11 @@ Validate EMC results: python3 validate.py <file.csv>
 Checks the run against the results observed by Canali et al (1971).
 """
 
-
 import numpy as np
 from plot import load, canali
+import argparse
+import os
+import sys
 
 METRICS = ("v_cms", "E_meV", "pop_x", "pop_y", "pop_z")
 SETTINGS = ("n", "dt_fs", "time_ps", "gamma_factor")
@@ -117,3 +119,54 @@ def check_regression(agg, base, nsigma=4, floor=0.005):
             diff = (n_mean - b_mean) / b_mean
             out.append((status, name, f"{diff:+.2%} (limit {limit / abs(b_mean):.2%})"))
     return out
+
+def write_baseline(src, dst):
+    """Copy the raw gpu rows of src to dst (all rows if there are no gpu rows)."""
+    with open(src) as f:
+        header, *lines = f.readlines()
+    gpu = [line for line in lines if line.startswith("gpu,")]
+    os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
+    with open(dst, "w") as f:
+        f.writelines([header] + (gpu or lines))
+    return 
+
+def main():
+    here = os.path.dirname(os.path.abspath(__file__))
+    ap = argparse.ArgumentParser(description="Validate EMC results. Exit code 0 only if no check fails.")
+    ap.add_argument("csv", help="results from ./emc --csv, several seeds")
+    ap.add_argument("--tol", type=float, default=0.10, help="allowed deviation from experiment (default 0.10)")
+    ap.add_argument("--baseline", default=os.path.join(here, "ref", "baseline_v0.csv"))
+    ap.add_argument("--write-baseline", metavar="FILE", help="save this run as the new baseline if checks pass")
+    a = ap.parse_args()
+
+    rows = load(a.csv)
+    if not rows:
+        sys.exit(f"ERROR: no rows in {a.csv}")
+    try:
+        agg = aggregate(rows)
+        base = aggregate(load(a.baseline))
+    except ValueError as e:
+        sys.exit(f"ERROR: {e}")
+
+    results = check_experiment(agg, a.tol) + check_sanity(agg) + check_consistency(agg)
+    if a.write_baseline:
+        pass # dont judge a new baseline against the old one
+    elif base:
+        results += check_regression(agg, base)
+    else:
+        results.append(("SKIP", "regression", f"no baseline at {a.baseline}"))
+
+    for status, name, detail in results:
+        print(f"{status}  {name:<36} {detail}")
+    count = {s: sum(r[0] == s for r in results) for s in ("PASS", "FAIL", "SKIP")}
+    print(f"\n{count['PASS']} passed, {count['FAIL']} failed, {count['SKIP']} skipped")
+    if count["FAIL"]:
+        print("FAILED:", ", ".join(name for status, name, _ in results if status == "FAIL"))
+        sys.exit(1)
+
+    if a.write_baseline:
+        write_baseline(a.csv, a.write_baseline)
+        print(f"baseline written to {a.write_baseline}")
+
+if __name__ == "__main__":
+    main()
