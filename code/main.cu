@@ -31,7 +31,11 @@ static Result run_gpu(double field_vcm, const Opts& o) {
     // ---- time stepping ----
     int launches = o.launches(), skip = o.skip_launches();
     std::vector<double> tot(NSUM, 0.0), vs, Es; double last[NSUM] = {0};
-    size_t shmem = (size_t)NSUM * tpb * sizeof(double);
+#ifdef REDUCE_TREE
+    size_t shmem = (size_t)NSUM * tpb * sizeof(double);   // v0 tree reduction: > 48 KB at 1024 threads/block, so the launch fails
+#else
+    size_t shmem = 0;                                      // warp shuffle: static shared memory only (kernel.cu)
+#endif
     cudaEvent_t e0, e1; cudaEventCreate(&e0); cudaEventCreate(&e1);
     cudaEventRecord(e0);
     for (int L = 0; L < launches; ++L) {
@@ -65,9 +69,18 @@ int main(int argc, char** argv) {
            "dt %.1f fs, %d steps/launch\n", o.time_ps, o.skip_ps, o.dt_fs, o.spl);
 
 #ifndef CPU_ONLY
+#ifdef REDUCE_TREE
+    const char* reduction = "shared-memory tree";
+#else
+    const char* reduction = "warp shuffle";
+    if (o.tpb % 32 != 0 || o.tpb < 32 || o.tpb > 1024) {   // full warps only, at most 32 warps per block
+        fprintf(stderr, "error: --tpb must be a multiple of 32 between 32 and 1024 (got %d)\n", o.tpb);
+        return 1;
+    }
+#endif
     cudaDeviceProp prop; CUDA_CHECK(cudaGetDeviceProperties(&prop, 0));
-    printf("GPU: %s (cc %d.%d, %d SMs) | %d electrons, %d threads/block\n",
-           prop.name, prop.major, prop.minor, prop.multiProcessorCount, o.n, o.tpb);
+    printf("GPU: %s (cc %d.%d, %d SMs) | %d electrons, %d threads/block, %s reduction\n",
+           prop.name, prop.major, prop.minor, prop.multiProcessorCount, o.n, o.tpb, reduction);
     std::vector<Result> g;
     print_header("GPU");
     for (double F : o.fields) { g.push_back(run_gpu(F, o)); print_row(F, g.back()); write_csv(o, "gpu", o.n, F, g.back()); }
