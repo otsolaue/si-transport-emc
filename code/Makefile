@@ -2,7 +2,8 @@
 #
 #   make          GPU build for Roihu GH200 (run on the roihu-gpu login node after: module load gcc cuda)
 #   make cpu      CPU-only build of the reference (any machine with g++)
-#   make emc_tree GPU build with v0's shared-memory tree reduction (WP4 comparison; bench_wp4.sh builds all variants)
+#   make emc_tree GPU build with the shared-memory tree reduction and the 64-register cap
+#                 (WP4 comparison; true v0 = add -DSTEP_UNBOUNDED, see bench_wp4.sh, which builds all variants)
 #   make clean
 
 NVCC        = nvcc
