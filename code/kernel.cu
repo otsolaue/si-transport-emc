@@ -36,9 +36,18 @@ __device__ __forceinline__ double warp_sum(double v) {
 }
 #endif
 
+// Register cap: __launch_bounds__(1024) limits step_kernel to 64 registers per thread, so a 1024-thread block fits in
+// the SM's 65536 registers and occupancy at 256 threads/block rises from 2 blocks/SM (92 registers, uncapped
+// shuffle) to 4. Costs 32 bytes of spills. -DSTEP_UNBOUNDED builds without the cap, for the comparison.
+#ifdef STEP_UNBOUNDED
+#define STEP_BOUNDS
+#else
+#define STEP_BOUNDS __launch_bounds__(1024)
+#endif
+
 // Advance every electron by nsteps sampling steps, then reduce the samples within the block, one atomicAdd per block and sum.
 // Shuffle version: blockDim.x must be a multiple of 32 (checked on the host).
-__global__ void step_kernel(int n, double* x, double* y, double* z, int* ax, double* tau,
+__global__ void STEP_BOUNDS step_kernel(int n, double* x, double* y, double* z, int* ax, double* tau,
                             curandStatePhilox4_32_10_t* st, const double* __restrict__ cum,
                             Params P, int nsteps, double* sums) {
     int i = blockIdx.x * blockDim.x + threadIdx.x, t = threadIdx.x, B = blockDim.x;
