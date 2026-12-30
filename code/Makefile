@@ -2,6 +2,7 @@
 #
 #   make          GPU build for Roihu GH200 (run on the roihu-gpu login node after: module load gcc cuda)
 #   make cpu      CPU-only build of the reference (any machine with g++)
+#   make emc_tree GPU build with v0's shared-memory tree reduction (WP4 comparison)
 #   make clean
 
 NVCC        = nvcc
@@ -27,7 +28,11 @@ $(EXE): $(OBJ)
 cpu: main.cu support.cu physics.h support.h
 	$(CXX) $(CXX_FLAGS) -o emc_cpu main.cu support.cu
 
+# WP4 A/B: v0's shared-memory tree reduction instead of the warp shuffle
+emc_tree: main.cu kernel.cu support.cu physics.h support.h
+	$(NVCC) -DREDUCE_TREE -o $@ main.cu support.cu $(NVCC_FLAGS) $(LD_FLAGS)
+
 clean:
-	rm -f *.o $(EXE) emc_cpu emc_*.out
+	rm -f *.o $(EXE) emc_tree emc_cpu emc_*.out
 
 .PHONY: default cpu clean
